@@ -227,3 +227,60 @@ label.btn { cursor: pointer; }
   .tabbar a[aria-current="page"] { background: var(--blue-100); color: var(--blue-600); }
   .page { padding-bottom: 80px; }
 }
+
+/* ───────── Pipeline (v3): To approve → Approved → Scheduled → Published ───────── */
+/* The channel filters get their own row under the title, so nothing crowds them on a 360 px phone. */
+.confirm { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 20px; background: var(--blue-100); flex-wrap: wrap; }
+.confirm-tick { flex: none; width: 36px; height: 36px; border-radius: 999px; background: var(--blue-500); color: #fff; display: flex; align-items: center; justify-content: center; }
+.confirm .btn { height: 44px; }
+
+.needs-banner { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 20px; border-radius: 20px; background: var(--yellow-100); }
+.needs-lines { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.needs-lines li { overflow-wrap: anywhere; margin-bottom: 4px; }
+.needs-lines button { display: block; width: 100%; background: none; border: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.needs-lines button b { font-weight: 500; }
+.needs-banner .btn { align-self: stretch; }
+
+.pipe-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pipe-tab { min-height: 64px; padding: 8px 2px; border: none; border-radius: 16px; background: var(--grey-50); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all .3s; }
+.pipe-tab b { font-size: 18px; font-weight: 500; }
+.pipe-tab span { font-size: 13px; }
+.pipe-tab[aria-pressed="true"] { background: var(--blue-500); color: #fff; }
+
+.pipe { background: var(--grey-50); border-radius: 28px; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+.pipe-col { display: none; flex-direction: column; gap: 12px; min-width: 0; }
+.pipe-col.on { display: flex; }
+.pipe-head { display: flex; flex-direction: column; gap: 4px; padding: 0 6px 2px; }
+
+.pcard { background: #fff; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pcard-top { display: flex; gap: 12px; align-items: flex-start; }
+.pcard-thumb { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--grey-100); }
+.pcard-thumb.text { background: var(--blue-100); color: var(--blue-600); display: flex; align-items: center; justify-content: center; }
+.pcard-title { font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pcard-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.pcard-strip img { height: 72px; width: 72px; border-radius: 10px; object-fit: cover; flex: none; }
+.pcard-note { margin: 0; font-size: 13px; line-height: 1.45; padding: 8px 12px; border-radius: 12px; background: var(--grey-50); }
+.pcard-note.warn { background: var(--orange-100); color: var(--orange-700); }
+.pcard-note.wait { background: var(--yellow-100); color: var(--yellow-800); }
+.pcard-note.info { background: var(--sky-100); color: var(--sky-800); }
+.pcard-note.good { background: var(--blue-50); color: var(--blue-600); }
+.pcard-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pcard-acts .btn { height: 48px; padding: 0 16px; flex: 1 1 auto; min-width: 44%; }
+.pcard-acts .btn-text { flex: 0 0 auto; min-width: 0; height: 44px; }
+
+.mstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 2px 0; }
+
+.limits-row { display: flex; flex-direction: column; gap: 12px; }
+
+@media (min-width: 1024px) {
+  .pipe-tabs { display: none; }
+  .needs-banner { flex-direction: row; align-items: center; gap: 20px; }
+  .needs-banner > span:first-child { flex: none; }
+  .needs-banner .needs-lines { flex: 1; }
+  .needs-banner .btn { align-self: auto; flex: none; }
+  .pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 24px; border-radius: 40px; align-items: start; }
+  .pipe-col, .pipe-col.on { display: flex; }
+  .limits-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .limits-row .limit { background: var(--grey-50); padding: 20px 24px; }
+  .pcard-acts .btn { min-width: 0; }
+}

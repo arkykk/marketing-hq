@@ -48,6 +48,9 @@ export interface Post {
   external_id: string | null
   external_url: string | null
   pair_id: string | null
+  approved_at: string | null
+  published_at: string | null
+  send_error: string | null
   created_by: string | null
   updated_at: string
   history: HistoryItem[]
@@ -153,12 +156,45 @@ export async function createPost(p: Pick<Post, 'brand' | 'channel' | 'language'>
 export async function approve(id: string) {
   return updatePost(id, { status: 'approved', show_again: false })
 }
+
+/** Approve every copy of one story (the card's posts that are still waiting). */
+export async function approveMany(ids: string[]) {
+  const { error } = await supabase.from('posts')
+    .update({ status: 'approved', show_again: false }).in('id', ids).in('status', ['draft', 'change'])
+  if (error) throw error
+}
+
+/** Undo: straight back to "to approve", before anything has been sent. */
+export async function unapprove(ids: string[]) {
+  const { error } = await supabase.from('posts')
+    .update({ status: 'draft' }).in('id', ids).eq('status', 'approved').is('external_id', null)
+  if (error) throw error
+}
+
+/** Give every copy of one story a new time (used when its time has passed). */
+export async function setWhen(ids: string[], iso: string) {
+  const { error } = await supabase.from('posts')
+    .update({ scheduled_at: iso }).in('id', ids).not('status', 'in', '(published,skipped)')
+  if (error) throw error
+}
 export async function sendNote(id: string, note: string) {
   return updatePost(id, { status: 'change', change_note: note, show_again: false })
 }
 export async function showAgain(id: string) {
   return updatePost(id, { show_again: true })
 }
+/**
+ * Newest result reading per post. The table arrives with the pipeline migration, so a missing
+ * table is not an error here: the HQ simply shows no numbers yet.
+ */
+export async function listMetrics(): Promise<import('./pipeline').Metrics[]> {
+  const { data, error } = await supabase
+    .from('post_metrics_latest')
+    .select('post_id, fetched_at, views, likes, comments, shares, saves')
+  if (error) return []
+  return data as import('./pipeline').Metrics[]
+}
+
 export async function markPublished(id: string, url: string | null) {
   return updatePost(id, { status: 'published', external_url: url })
 }

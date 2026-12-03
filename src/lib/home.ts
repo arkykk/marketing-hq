@@ -1,39 +1,34 @@
-// Pure logic for the Home page: what needs Arcadie now, the 14-day timeline and the tool limits.
+// Shared pure logic for Home: open questions, the 14-day timeline and the tool limits.
+// The four pipeline steps and what needs Arcadie live in pipeline.ts.
 import type { Channel, PlanRow, Post, Tool } from './data'
 import { dayKey } from './format'
 
 export const VISUAL = new Set(['instagram', 'instagram_facebook', 'tiktok', 'facebook'])
 
-/** Claude's own scheduled runs, shown on the timeline (Madrid time). 0 = Sunday. */
-export const RUNS: { weekday: number; time: string; text: string }[] = [
-  { weekday: 0, time: '17:31', text: 'Claude writes next week’s drafts. They land in Needs you.' },
-  { weekday: 1, time: '11:56', text: 'Claude schedules everything you approved.' },
+/** Claude's own scheduled runs, shown on the timeline (Madrid time). 0 = Sunday, null = every day. */
+export const RUNS: { weekday: number | null; time: string; text: string }[] = [
+  { weekday: 0, time: '17:31', text: 'Claude writes next week’s drafts. They land in To approve.' },
+  { weekday: null, time: '09:56', text: 'Claude sends everything you approved to its posting tool.' },
 ]
 
 export function toolOf(p: Pick<Post, 'tool' | 'channel'>, chById: Record<string, Channel>): Tool | undefined {
   return p.tool ?? chById[p.channel]?.tool
 }
 
-// ───────── Needs you now ─────────
+// ───────── Questions Claude left in a change note ─────────
 
 export interface Question { postId: string; text: string; options: string[] }
 
-export interface NeedItem {
-  key: string
-  posts: Post[]                 // every post in the group (same pair_id)
-  review: Post[]                // drafts to read and approve (no open question)
-  questions: Question[]         // open questions from Claude, in change notes ending with "?"
-  noPhoto: Post[]               // visual posts without a photo
-  readyToPost: Post[]           // approved posts Arcadie posts himself, due within 2 days
-  due: string | null            // earliest date in the group
-}
-
-/** A note asks something when it holds a "?". "Topic: a, b or c?" with single-word options becomes tap buttons. */
+/**
+ * A note asks something when it holds a "?". Claude writes its open questions after "Open:",
+ * which can sit anywhere in the note ("Dec plan #2. VIDEO: … Open: her age; her country?").
+ * "Topic: a, b or c?" with single-word options becomes tap buttons.
+ */
 export function parseQuestions(postId: string, note: string | null): Question[] {
   if (!note || !note.includes('?')) return []
-  // "Open: a; b; c?" lists open questions; otherwise only the parts that end in "?" are questions.
-  const open = /^open:\s*/i.test(note)
-  const parts = note.replace(/^open:\s*/i, '').split(/;\s*/).map((part) => part.trim()).filter(Boolean)
+  const m = note.match(/\bopen:\s*([\s\S]+)$/i)
+  const open = !!m
+  const parts = (m ? m[1] : note).split(/;\s*|\n/).map((part) => part.trim()).filter(Boolean)
   return parts.filter((part) => open || part.includes('?')).map((t) => {
     const text = open && !t.endsWith('?') ? `${t}?` : t
     const m = text.match(/^[^:]+:\s*(.+)\?$/)
@@ -44,34 +39,6 @@ export function parseQuestions(postId: string, note: string | null): Question[] 
     }
     return { postId, text: text.charAt(0).toUpperCase() + text.slice(1), options }
   })
-}
-
-export function needsYou(posts: Post[], chById: Record<string, Channel>, now = new Date()): NeedItem[] {
-  const groups = new Map<string, Post[]>()
-  for (const p of posts) {
-    if (p.status === 'skipped' || p.status === 'published') continue
-    const k = p.pair_id ?? p.id
-    groups.set(k, [...(groups.get(k) ?? []), p])
-  }
-  const soon = now.getTime() + 2 * 86400000
-  const items: NeedItem[] = []
-  for (const [key, list] of groups) {
-    const questions = list.filter((p) => p.status === 'draft').flatMap((p) => parseQuestions(p.id, p.change_note))
-    const asked = new Set(questions.map((q) => q.postId))
-    const seen = new Set<string>()
-    const review = list.filter((p) => (p.status === 'draft' || p.show_again) && !asked.has(p.id))
-      .filter((p) => !seen.has(p.caption) && !!seen.add(p.caption))
-    const noPhoto = list.filter((p) => p.status !== 'scheduled' && VISUAL.has(chById[p.channel]?.network ?? '') && !(p.post_photos?.length))
-    const readyToPost = list.filter((p) => {
-      const tool = toolOf(p, chById)
-      return p.status === 'approved' && (tool === 'browser' || tool === 'manual') && (!p.scheduled_at || new Date(p.scheduled_at).getTime() < soon)
-    })
-    if (!questions.length && !review.length && !noPhoto.length && !readyToPost.length) continue
-    const dates = list.map((p) => p.scheduled_at).filter(Boolean).sort() as string[]
-    items.push({ key, posts: list, review, questions, noPhoto, readyToPost, due: dates[0] ?? null })
-  }
-  // Most urgent first; undated last.
-  return items.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'))
 }
 
 // ───────── Timeline ─────────
@@ -88,7 +55,7 @@ export function timeline(posts: Post[], days = 14, now = new Date()): DayRow[] {
       key, date: d, isToday: i === 0,
       posts: posts.filter((p) => p.scheduled_at && dayKey(p.scheduled_at) === key && p.status !== 'skipped')
         .sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!)),
-      runs: RUNS.filter((r) => r.weekday === weekday).map(({ time, text }) => ({ time, text })),
+      runs: RUNS.filter((r) => r.weekday === null || r.weekday === weekday).map(({ time, text }) => ({ time, text })),
     })
   }
   return out
