@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  approveMany, listChannels, listMetrics, listPlanRows, listPosts, markPublished, sendNote,
-  setPostPhotos, setWhen, unapprove, uploadPhoto,
+  approveMany, listChannels, listMetrics, listPlanRows, listPosts, markPublished, markStoryPublished,
+  sendNote, setPostPhotos, setWhen, unapprove, uploadPhoto,
   type Channel, type Post,
 } from '../lib/data'
 import { dateTime, madridMonthStart, monthName, shortDay, time, TOOL_LABEL } from '../lib/format'
@@ -239,6 +239,10 @@ function PipeCard({ card, chById, onDone, onConfirm }: CardProps) {
       onDone()
     } catch (e) { toast(errorText(e)); setBusy(false) }
   }
+  async function itsOut() {
+    setBusy(true)
+    try { await markStoryPublished(card.posts.map((p) => p.id)); toast('Moved to Published'); onDone() } catch (e) { toast(errorText(e)); setBusy(false) }
+  }
   async function move(iso: string) {
     setBusy(true)
     try { await setWhen(card.posts.map((p) => p.id), iso); toast(`Moved to ${dateTime(iso)}`); onDone() } catch (e) { toast(errorText(e)); setBusy(false) }
@@ -310,11 +314,19 @@ function PipeCard({ card, chById, onDone, onConfirm }: CardProps) {
         {card.step === 'approved' && card.tools.every((t) => t === 'browser' || t === 'manual') && (
           <ReadyToPost post={card.lead} channel={chById[card.lead.channel]} onDone={onDone} />
         )}
+        {card.step === 'approved' && card.overdue && !card.tools.every((t) => t === 'browser' || t === 'manual') && (
+          <button className="btn btn-text" disabled={busy} onClick={itsOut}>It went out anyway</button>
+        )}
 
         {card.step === 'scheduled' && card.liveUrl && (
           <a className="btn btn-outline" href={card.liveUrl} target="_blank" rel="noreferrer">
             Open in {card.toolLabel}<Icon name="external" size={14} />
           </a>
+        )}
+        {card.step === 'scheduled' && card.due && new Date(card.due).getTime() < now.getTime() && (
+          <button className="btn btn-blue" disabled={busy} onClick={itsOut}>
+            <Icon name="check" size={16} stroke={2.2} />I saw it go out
+          </button>
         )}
         {card.step === 'published' && card.liveUrl && (
           <a className="btn btn-outline" href={card.liveUrl} target="_blank" rel="noreferrer">

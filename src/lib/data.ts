@@ -171,6 +171,13 @@ export async function unapprove(ids: string[]) {
   if (error) throw error
 }
 
+/** "I saw it go out": mark every copy of one story as posted, without waiting for Claude's next run. */
+export async function markStoryPublished(ids: string[]) {
+  const { error } = await supabase.from('posts')
+    .update({ status: 'published' }).in('id', ids).not('status', 'in', '(published,skipped)')
+  if (error) throw error
+}
+
 /** Give every copy of one story a new time (used when its time has passed). */
 export async function setWhen(ids: string[], iso: string) {
   const { error } = await supabase.from('posts')
