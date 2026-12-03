@@ -141,9 +141,14 @@ export default function PostPage({ id }: { id: string }) {
 
           <section className="field">
             <label htmlFor="cap" className="label">Caption</label>
-            <textarea id="cap" className="textarea" rows={14} value={caption} onChange={(e) => setCaption(e.target.value)}
+            <textarea id="cap" className="textarea" rows={14} value={caption} readOnly={post.status === 'published'}
+              onChange={(e) => setCaption(e.target.value)}
               onBlur={() => { if (dirty) save({ caption }, 'Caption saved') }} />
-            <span className="small">{caption.length} characters{ch?.network.startsWith('instagram') ? ' · Instagram max 2,200' : ch?.network === 'linkedin' ? ' · LinkedIn max 3,000' : ''}</span>
+            <span className="small">
+              {post.status === 'published'
+                ? 'Already posted, so this is the text as it went out. Changing it here would not change the live post.'
+                : `${caption.length} characters${ch?.network.startsWith('instagram') ? ' · Instagram max 2,200' : ch?.network === 'linkedin' ? ' · LinkedIn max 3,000' : ''}`}
+            </span>
           </section>
 
           <section aria-label="Details">
@@ -164,13 +169,33 @@ export default function PostPage({ id }: { id: string }) {
       </section>
 
       <div className="stack" style={{ gap: 10 }}>
-        <button className="btn btn-yellow btn-block" style={{ height: 56 }} disabled={busy} onClick={() => act(() => approve(id), 'Approved')}>
-          <Icon name="check" size={18} stroke={2} />Approve
-        </button>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-outline" style={{ flex: 1 }} disabled={busy || !note.trim()} onClick={() => act(() => sendNote(id, note.trim()), 'Note sent')}>Send note</button>
-          <button className="btn btn-outline" style={{ flex: 1 }} disabled={busy} onClick={() => act(() => showAgain(id), 'Will show again')}>Show me again</button>
-        </div>
+        {post.status === 'published' || post.status === 'scheduled' ? (
+          <div className="panel stack" style={{ gap: 8 }}>
+            <span style={{ fontSize: 18, fontWeight: 500 }}>
+              {post.status === 'published' ? 'This one is already out' : 'This one is already in the queue'}
+            </span>
+            <span className="small">
+              {post.status === 'published'
+                ? `Posted on ${ch?.label ?? post.channel}${post.scheduled_at ? `, ${dateTime(post.scheduled_at)}` : ''}. Nothing to approve.`
+                : `${TOOL_LABEL[post.tool ?? ch?.tool ?? ''] ?? 'The tool'} has it for ${post.scheduled_at ? dateTime(post.scheduled_at) : 'its date'}. To stop it, take it out there.`}
+            </span>
+            {post.external_url && (
+              <a className="btn btn-outline" href={post.external_url} target="_blank" rel="noreferrer">
+                {post.status === 'published' ? 'See the post' : 'Open in the tool'}<Icon name="external" size={14} />
+              </a>
+            )}
+          </div>
+        ) : (
+          <>
+            <button className="btn btn-yellow btn-block" style={{ height: 56 }} disabled={busy} onClick={() => act(() => approve(id), 'Approved')}>
+              <Icon name="check" size={18} stroke={2} />Approve
+            </button>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="btn btn-outline" style={{ flex: 1 }} disabled={busy || !note.trim()} onClick={() => act(() => sendNote(id, note.trim()), 'Note sent')}>Send note</button>
+              <button className="btn btn-outline" style={{ flex: 1 }} disabled={busy} onClick={() => act(() => showAgain(id), 'Will show again')}>Show me again</button>
+            </div>
+          </>
+        )}
         {post.status !== 'skipped' && post.status !== 'published' && (
           <button className="btn btn-text" style={{ alignSelf: 'center' }} disabled={busy}
             onClick={() => { if (window.confirm('Skip this post? It stays in the history but won’t go out.')) save({ status: 'skipped' }, 'Skipped') }}>Skip this post</button>
